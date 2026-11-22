@@ -171,11 +171,21 @@ pytest && ruff check src tests  # tests use synthetic data only, no downloads
 ## Layout
 
 ```
-src/readmit/   data.py (cleaning, ICD-9 groups/chapters, comorbidities, history features, featuriser,
-               patient split) · experiment.py · config.py · models.py · calibration.py
-               metrics.py (ECE, net benefit, clustered bootstrap) · fairness.py · pipeline.py · plots.py · cli.py
-tests/         tests on synthetic data, including a no-leakage test for the history features
-docs/          results/ (metrics.json, experiment.json, figures) · model_card.md · brief/
+src/readmit/
+  data.py          cleaning, ICD-9 groups/chapters, comorbidities, history features,
+                   featuriser, patient split
+  models.py        logistic regression, MLP and XGBoost
+  calibration.py   Platt, isotonic and Venn-Abers calibrators fitted on the calibration split
+  metrics.py       ECE, net benefit, clustered bootstrap
+  fairness.py      subgroup audit
+  experiment.py    bounded AUROC experiment (readmit experiment)
+  config.py        headline model settings copied from experiment.json
+  pipeline.py      split, train, calibrate, evaluate, decision curve, audit
+  plots.py         result figures
+  cli.py           readmit run-all and readmit experiment
+  synthetic.py     random table with the real schema, for tests and demos
+tests/             tests on synthetic data, including a no-leakage test for the history features
+docs/              results/ (metrics.json, experiment.json, figures) · model_card.md · brief/
 ```
 
 ## License
