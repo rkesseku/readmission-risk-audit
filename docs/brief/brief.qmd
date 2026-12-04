@@ -51,7 +51,16 @@ format:
     #v(-0.55em) #line(length: 100%, stroke: 0.4pt + rgb("#999999"))
   ] },
   numbering: "1",
-  number-align: center,
+  footer: context {
+    set text(size: 8.5pt)
+    if counter(page).get().first() == 1 {
+      line(length: 28%, stroke: 0.4pt + rgb("#999999"))
+      v(-0.4em)
+      text(fill: rgb("#444444"))[Code, data and reproduction steps: #link("https://github.com/rkesseku/readmission-risk-audit")[github.com/rkesseku/readmission-risk-audit]]
+      v(-0.1em)
+    }
+    align(center, counter(page).display("1"))
+  },
 )
 #let keyresults(body) = block(width: 100%, inset: (x: 10pt, y: 8pt), stroke: (top: 0.6pt, bottom: 0.6pt), above: 1em, below: 1.2em)[
   #set text(size: 9.6pt)
@@ -68,8 +77,6 @@ format:
   #text(size: 11.5pt, style: "italic")[Predicting 30-day readmission, and checking whether the predictions are trustworthy, useful and fair]
   #v(0.9em)
   #text(size: 11pt)[Reagan Kesseku, Ph.D.]
-  #linebreak()
-  #text(size: 9.5pt)[Independent portfolio project #h(0.4em)·#h(0.4em) #link("https://github.com/rkesseku/readmission-risk-audit")[github.com/rkesseku/readmission-risk-audit]]
   #v(0.2em)
 ]
 #v(0.6em)
@@ -112,7 +119,7 @@ The UCI *Diabetes 130-US Hospitals* dataset [@strack2014] contains 101,766 inpat
 
 ## Approach
 
-![Study design. Patients, not encounters, are divided into training, calibration and test sets. Models are trained and tuned on the first, chosen and calibrated on the second, and evaluated once on the third. Everything inside the dashed frame is computed on the test set.](figures/architecture.png){#fig-arch width=92%}
+![Study design. Patients, not encounters, are divided into training, calibration and test sets. Models are trained and tuned on the first, chosen and calibrated on the second, and evaluated once on the third. Everything inside the dashed frame is computed on the test set.](figures/architecture.png){#fig-arch width=97%}
 
 1. **Leak-free splits.** Patients are randomly assigned 60/20/20 to training, calibration and test sets, so no patient appears in two of them. Within the training set, 15% of patients are held out for early stopping and tuning.
 2. **Features** (257 in total). Counts of prior health-care use, 23 diabetes-medication flags, age and one-hot categories (admission type, discharge destination, specialty, payer, diagnosis groups). *History features* are built only from each patient's **earlier** encounters: how many there were, how many were followed by a readmission, and prior inpatient days. The data has no dates, so encounter-id order stands in for time. A unit test checks that changing a later encounter never changes an earlier feature. *Diagnosis detail* adds ICD-9 chapters and 13 comorbidity flags (heart failure, kidney disease, COPD and others).

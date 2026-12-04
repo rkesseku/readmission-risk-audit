@@ -167,7 +167,7 @@ pytest && ruff check src tests  # tests use synthetic data only, no downloads
 ```
 
 `experiment` additionally needs `optuna` (`pip install ".[experiment]"`). Rebuild the brief with
-`python docs/brief/make_figures.py`, then `quarto render docs/brief/brief.qmd --to typst`.
+`Rscript docs/brief/make_figures.R`, then `quarto render docs/brief/brief.qmd --to typst`.
 
 ## Layout
 
