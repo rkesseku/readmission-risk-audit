@@ -53,7 +53,8 @@ target is `readmitted == "<30"`. After cleaning, 99,340 encounters from 69,987 p
 | Explanation | exact TreeSHAP from XGBoost's `pred_contribs`, one-hot levels summed back to the source variable |
 
 The 0.15 threshold is illustrative. It corresponds to judging that a post-discharge intervention is worthwhile
-if preventing one readmission justifies flagging about 5.7 patients needlessly (odds 0.15/0.85). A real
+if catching one patient who will be readmitted justifies flagging about 5.7 patients needlessly (odds
+0.15/0.85). A real
 deployment would set it with the clinical team.
 
 ## Results
