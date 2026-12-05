@@ -24,7 +24,50 @@ def main(argv: list[str] | None = None) -> None:
     e.add_argument("--n-trials", type=int, default=50)
     e.add_argument("--n-boot", type=int, default=500)
     e.add_argument("--synthetic", action="store_true")
+    for name, helptext, boot in (
+        ("shift", "deployment-style holdouts (later encounters, leave one group out)", 200),
+        ("challenger", "sequence features and LightGBM with native categoricals vs XGBoost", 500),
+    ):
+        c = sub.add_parser(name, help=helptext)
+        c.add_argument("--data-dir", default="data/raw")
+        c.add_argument("--out-dir", default="docs/results")
+        c.add_argument("--seed", type=int, default=0)
+        c.add_argument("--n-boot", type=int, default=boot)
+        c.add_argument("--n-jobs", type=int, default=4)
+        c.add_argument("--synthetic", action="store_true")
     args = ap.parse_args(argv)
+
+    if args.cmd in ("shift", "challenger"):
+        from pathlib import Path
+
+        from .data import clean, load_raw
+
+        if args.synthetic:
+            from .synthetic import make_synthetic
+
+            raw = make_synthetic(4000, seed=args.seed)
+        else:
+            raw = load_raw(args.data_dir)
+        out = Path(args.out_dir)
+        out.mkdir(parents=True, exist_ok=True)
+        if args.cmd == "shift":
+            from .shift import run_shift
+
+            res = run_shift(clean(raw), seed=args.seed, n_boot=args.n_boot, n_jobs=args.n_jobs,
+                            fast=args.synthetic)
+            for h in res["holdouts"]:
+                print(h["name"], round(h["auroc"], 4), round(h["cal_slope"], 3),
+                      round(h["cal_in_the_large"], 3))
+        else:
+            from .challenger import run_challengers
+
+            res = run_challengers(clean(raw), seed=args.seed, n_boot=args.n_boot,
+                                  n_jobs=args.n_jobs, fast=args.synthetic)
+            for name, row in res["models"].items():
+                print(name, {k: v for k, v in row.items() if k.endswith("auroc")})
+        from .metrics import json_safe
+
+        (out / f"{args.cmd}.json").write_text(json.dumps(json_safe(res), indent=2))
 
     if args.cmd == "experiment":
         from .experiment import main_experiment

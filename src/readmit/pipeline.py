@@ -21,12 +21,14 @@ from .config import (
 )
 from .data import Featurizer, clean, load_raw, patient_split
 from .fairness import max_gap, subgroup_audit
+from .lace import lace_score
 from .metrics import (
     auprc_stat,
     auroc_stat,
     brier,
     cluster_bootstrap,
     ece,
+    json_safe,
     net_benefit,
     net_benefit_treat_all,
     paired_cluster_bootstrap_diff,
@@ -34,9 +36,19 @@ from .metrics import (
     rates_at,
 )
 from .models import MODELS, tune_on_validation
+from .program import (
+    HEADLINE_K,
+    HEADLINE_SCENARIO,
+    SCENARIOS,
+    capacity_cutoffs,
+    program_analysis,
+    tornado,
+    value_surface,
+)
 
 DEFAULT_THRESHOLD = 0.15
 DCA_THRESHOLDS = np.round(np.arange(0.05, 0.41, 0.01), 2)
+LACE_CUTS = (6, 8, 10, 12)
 
 
 def run_study(
@@ -138,6 +150,38 @@ def run_study(
     audit = subgroup_audit(test, p_head, threshold=threshold, n_boot=max(n_boot // 2, 50),
                            seed=seed, min_n=50 if fast else 200)
 
+    # Follow-up programme: capacity policies rank by the raw score with cutoffs fixed on the
+    # calibration split; the cost-neutral threshold policy uses the calibrated headline output.
+    s_cal, s_test = raw_scores[best_model]["cal"], raw_scores[best_model]["test"]
+    cutoffs = capacity_cutoffs(s_cal)
+    rule = test["number_inpatient"].to_numpy() >= 1
+    lace_test = lace_score(test)
+    lace_policies = {f"lace_ge_{t}": lace_test >= t for t in LACE_CUTS}
+    program = program_analysis(y_test, s_test, p_head, g_test, cutoffs, rule_flag=rule,
+                               extra_policies=lace_policies, n_boot=n_boot, seed=seed)
+    lace = {"note": "adapted LACE index (see readmit.lace); published C statistic 0.684 "
+                    "(van Walraven et al., 2010)"}
+    _, lo, hi = cluster_bootstrap(y_test, lace_test, g_test, auroc_stat, n_boot=n_boot,
+                                  seed=seed)
+    lace["test_auroc"] = auroc_stat(y_test, lace_test)
+    lace["test_auroc_ci"] = [lo, hi]
+    lace["calibration_split_auroc"] = auroc_stat(y_cal, lace_score(calib))
+    d, lo, hi = paired_cluster_bootstrap_diff(y_test, s_test, lace_test, g_test, auroc_stat,
+                                              n_boot=n_boot, seed=seed)
+    lace[f"auroc_{best_model}_minus_lace"] = {"diff": d, "ci": [lo, hi]}
+    lace["score_distribution_test"] = {str(int(k)): int(v) for k, v in
+                                       zip(*np.unique(lace_test, return_counts=True), strict=True)}
+    head_sc = SCENARIOS[HEADLINE_SCENARIO]
+    top_flag = s_test >= cutoffs[HEADLINE_K]
+    program["tornado_top_0.20"] = tornado(y_test, top_flag, head_sc)
+    program["tornado_threshold_pstar"] = tornado(y_test, p_head >= head_sc.breakeven_threshold,
+                                                 head_sc)
+    program["value_surface"] = value_surface(
+        y_test, p_head, np.round(np.arange(0.70, 1.0001, 0.01), 2),
+        np.round(np.geomspace(2.0, 2000.0, 37), 2))
+
+    curves = _curves(y_test, preds, best_model)
+
     importance = None
     if "xgboost" in fitted:
         sample = X_test.sample(min(5000, len(X_test)), random_state=seed)
@@ -187,6 +231,9 @@ def run_study(
             "net_benefit_treat_all": net_benefit_treat_all(y_test, threshold),
         },
         "decision_curve": dca,
+        "follow_up_program": program,
+        "lace": lace,
+        "curves": curves,
         "subgroup_audit": audit,
         "subgroup_max_gaps": {
             a: {k: max_gap(audit, a, k) for k in ("tpr", "oe_ratio", "ece")}
@@ -198,6 +245,24 @@ def run_study(
     }
     artefacts = {"y_test": y_test, "preds": preds, "best_model": best_model}
     return metrics, artefacts
+
+
+def _curves(y: np.ndarray, preds: dict, best_model: str) -> dict:
+    """ROC points (thinned) for every raw model and reliability bins for the selected model."""
+    from sklearn.metrics import roc_curve
+
+    from .metrics import reliability_curve
+
+    roc = {}
+    for m, d in preds.items():
+        fpr, tpr, _ = roc_curve(y, d["uncalibrated"])
+        keep = np.unique(np.linspace(0, len(fpr) - 1, 300).round().astype(int))
+        roc[m] = {"fpr": np.round(fpr[keep], 5).tolist(), "tpr": np.round(tpr[keep], 5).tolist()}
+    rel = {}
+    for cname, p in preds[best_model].items():
+        mp, fo = reliability_curve(y, p, n_bins=10)
+        rel[cname] = {"mean_pred": mp.round(5).tolist(), "observed": fo.round(5).tolist()}
+    return {"roc": roc, "reliability": rel}
 
 
 def run_all(data_dir: str | Path, out_dir: str | Path, seed: int = 0, n_boot: int = 500,
@@ -217,7 +282,7 @@ def run_all(data_dir: str | Path, out_dir: str | Path, seed: int = 0, n_boot: in
                                               "test_auroc_diff_vs_original")}
                       for s in exp["steps"]],
         }
-    (out / "metrics.json").write_text(json.dumps(metrics, indent=2))
+    (out / "metrics.json").write_text(json.dumps(json_safe(metrics), indent=2))
     from .plots import make_all_figures
 
     make_all_figures(metrics, art, out)

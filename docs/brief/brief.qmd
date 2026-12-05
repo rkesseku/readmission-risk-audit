@@ -23,7 +23,7 @@ format:
 #show cite: set text(fill: rgb("#1a3d7c"))
 #show <refs>: set par(hanging-indent: 0.5in, first-line-indent: 0pt, justify: false)
 #set bibliography(title: "References")
-#show bibliography: set text(size: 9.5pt)
+#show bibliography: set text(size: 8.6pt)
 #show bibliography: set par(justify: false)
 // Headings: black, numbered, compact
 #show heading: set text(fill: black)
@@ -71,134 +71,48 @@ format:
 // Title block
 #align(center)[
   #set par(justify: false, first-line-indent: 0pt)
-  #v(0.2em)
-  #text(size: 16.5pt, weight: "bold")[Hospital Readmission Risk Audit]
-  #v(0.35em)
-  #text(size: 11.5pt, style: "italic")[Predicting 30-day readmission, and checking whether the predictions are trustworthy, useful and fair]
-  #v(0.9em)
-  #text(size: 11pt)[Reagan Kesseku, Ph.D.]
-  #v(0.2em)
-]
-#v(0.6em)
-#pad(x: 0.45in)[
-  #set text(size: 9.6pt)
-  #set par(first-line-indent: 0pt, justify: true)
-  #align(center)[#text(weight: "bold", size: 9.6pt)[Abstract]]
-  #v(-0.2em)
-  Hospitals want to know which discharged patients will return within 30 days, so that follow-up calls and early clinic visits reach the right people. A model for that job must rank patients well, give probabilities that mean what they say, beat simple alternatives and work comparably across patient groups. I built a reproducible study on 99,340 encounters from the public UCI Diabetes 130-US Hospitals data, with patient-level splits, leak-free patient-history features, three model families, three calibrators, decision-curve analysis and a subgroup audit. Every interval comes from a bootstrap that resamples patients. XGBoost reached a test AUROC of 0.688 (95% CI 0.675 to 0.702), a small but clear lead of 0.011 over a logistic regression tuned on the same validation data. At a 0.15 risk threshold it catches 46% of readmissions while flagging 23% of discharges. The audit found lower sensitivity for men and for patients whose race was not recorded, which would need to be explained before any deployment.
+  #v(0.1em)
+  #text(size: 16.5pt, weight: "bold")[Who Should Get the Follow-up Call?]
   #v(0.3em)
-  #emph[Keywords:] hospital readmission, clinical prediction models, calibration, decision curve analysis, algorithmic fairness
+  #text(size: 11.5pt, style: "italic")[A 30-day readmission model turned into a priced follow-up program]
+  #v(0.7em)
+  #text(size: 11pt)[Reagan Kesseku, Ph.D.]
 ]
-```
-
-```{=typst}
-#keyresults[
-- Test AUROC 0.688 (95% CI 0.675 to 0.702), +0.008 over the first version (paired CI +0.003 to +0.014), gained almost entirely from history features
-- XGBoost leads a tuned logistic regression by 0.011 AUROC (paired CI 0.006 to 0.017)
-- At threshold 0.15: flags 22.9% of discharges, catches 45.6% of readmissions, net benefit 0.019 against −0.046 for calling everyone
-- Stack: Python, pandas, scikit-learn, XGBoost (TreeSHAP), Optuna, matplotlib, pytest, GitHub Actions
-]
+#v(0.4em)
 ```
 
 # The problem
 
-Unplanned readmissions within 30 days are costly and often signal that a patient left without enough support. Hospitals respond with post-discharge interventions (a nurse call, medication review, an early clinic visit). These cannot be given to everyone, so a risk model decides who gets them.
+A 30-day readmission costs a US hospital about \$15,200 on average [@weiss2021hcup]. Follow-up after discharge (a nurse call, a medication review, an early visit) can prevent some of them, but staff cannot reach every patient. A manager needs to know whom to call, how many readmissions that reaches, what it costs, and whether it holds at a hospital the model was not built on.
 
-Published models usually report one number, the area under the ROC curve (AUROC), which measures how well a model *ranks* patients. A team deciding whether to rely on a model needs to know four more things.
+# What I built
 
-1. *Calibration.* If the model says a patient has a 20% risk, do about 20% of such patients actually return?
-2. *Clinical utility.* Does acting on the model beat intervening for everyone or for no one, once the cost of unnecessary interventions is counted?
-3. *Fairness.* Does the model miss more readmissions in some patient groups than in others?
-4. *Sound evaluation.* The same patient often has several stays. If one patient's stays land in both training and test data, the test score is inflated and misleading.
+On 99,340 encounters from the public UCI Diabetes 130-US Hospitals data [@strack2014], I trained an XGBoost risk model with patient-level splits and leak-free patient-history features, and tested it on 19,944 discharges it never saw. I priced the implied program with published inputs: \$201 per transitional-care contact [@cms2025pfs], a readmission relative risk of 0.82 after transitional care [@leppin2014] and \$15,200 per readmission. Intervals are patient-bootstrap 95% CIs.
 
-# Data and approach
-
-## Data
-
-The UCI *Diabetes 130-US Hospitals* dataset [@strack2014] contains 101,766 inpatient encounters for patients with diabetes from 130 US hospitals between 1999 and 2008. Following Strack et al., encounters ending in death or hospice are removed and diagnoses are grouped into nine categories. This leaves 99,340 encounters from 69,987 patients, of whom 11.3% were readmitted within 30 days. The test set holds 19,944 encounters from 13,998 patients (11.1% readmitted).
-
-## Approach
-
-![Study design. Patients, not encounters, are divided into training, calibration and test sets. Models are trained and tuned on the first, chosen and calibrated on the second, and evaluated once on the third. Everything inside the dashed frame is computed on the test set.](figures/architecture.png){#fig-arch width=97%}
-
-1. **Leak-free splits.** Patients are randomly assigned 60/20/20 to training, calibration and test sets, so no patient appears in two of them. Within the training set, 15% of patients are held out for early stopping and tuning.
-2. **Features** (257 in total). Counts of prior health-care use, 23 diabetes-medication flags, age and one-hot categories (admission type, discharge destination, specialty, payer, diagnosis groups). *History features* are built only from each patient's **earlier** encounters: how many there were, how many were followed by a readmission, and prior inpatient days. The data has no dates, so encounter-id order stands in for time. A unit test checks that changing a later encounter never changes an earlier feature. *Diagnosis detail* adds ICD-9 chapters and 13 comorbidity flags (heart failure, kidney disease, COPD and others).
-3. **Models.** Regularized logistic regression, XGBoost [@chen2016xgboost] (hyperparameters from a 50-trial Optuna [@akiba2019] search on the validation split) and a small neural network. To keep the comparison fair, I tune the two baselines on the same validation split, searching the logistic regression's regularization strength over a 7-point log grid, and the network's width and weight decay over a 12-point grid. The final model is chosen by AUROC on the calibration set.
-4. **Calibration.** Platt scaling, isotonic regression and inductive Venn-Abers [@vovk2014], fitted on the calibration set. Venn-Abers was fixed in advance as the headline method.
-5. **Metrics with honest uncertainty.** I report AUROC, precision-recall area, Brier score, expected calibration error (ECE) and calibration slope. CIs come from 500 bootstrap draws that resample *patients*, because stays from the same patient are correlated. Comparisons use paired bootstraps.
-6. **Utility and fairness.** I compute net benefit [@vickers2006] across risk thresholds. For each age band, sex and recorded race, I report the observed/expected ratio (O/E), sensitivity (TPR) and false-positive rate at a 0.15 threshold, each with a CI.
-7. **Explanations.** Exact TreeSHAP values [@lundberg2020], plus a model card [@mitchell2019] covering intended use and caveats.
-
-# Results
-
-## Improving the model without peeking at the test set
-
-Table 1 tracks the test AUROC as each change was added. History features delivered essentially the entire gain. Diagnosis detail and tuning passed the selection rule by small margins but did not move the test AUROC. That pattern usually means the remaining signal is limited by what the data records rather than by the model.
-
-| Step (XGBoost) | Validation | Calibration | Test | Test Δ vs. original (95% CI) |
-|----------------------------------|-------------|--------------|--------|-------------------------------|
-| (0) Original (v0.1.0) | 0.677 | 0.673 | 0.6805 | – |
-| (1) + history features | 0.689 | 0.684 | 0.6883 | +0.0079 (+0.0041, +0.0119) |
-| (2) + chapters, comorbidities | 0.690 | 0.685 | **0.6885** | **+0.0081** (+0.0030, +0.0135) |
-| (3) + Optuna (50 trials) | **0.693** | **0.687** | 0.6883 | +0.0078 (+0.0027, +0.0135) |
-
-: AUROC by step. A step was kept only if it improved both validation and calibration AUROC, and all three were kept. Bold marks the highest value in each column. {#tbl-exp}
-
-
-## Final models
-
-| Model | AUROC (95% CI) | PR area | Brier | ECE raw | ECE Venn-Abers |
-|--------------------------|--------------------------|----------|---------|----------|-------------------|
-| XGBoost (selected) | **0.688** (0.675–0.702) | **0.242** | **0.0926** | **0.0044** | 0.0089 |
-| Logistic regression | 0.677 (0.663–0.692) | 0.226 | 0.0936 | 0.0070 | **0.0078** |
-| Neural network | 0.667 (0.653–0.682) | 0.214 | 0.0949 | 0.0201 | 0.0086 |
-
-: Test-set results with the final features, with both baselines tuned on the validation split. XGBoost beats logistic regression by 0.011 AUROC (paired CI 0.006–0.017) and the network by 0.022 (0.014–0.029). Bold marks the best value in each column (highest AUROC and PR area, lowest Brier score and ECE). {#tbl-results}
-
-**Fair baselines.** Before tuning, logistic regression used a fixed regularization strength and the network a fixed size, while XGBoost had 50 tuning trials. Tuning both on the same validation split barely changed logistic regression (its test AUROC rose from 0.676 to 0.677, and its gap to XGBoost narrowed from 0.012 to 0.011) and lifted the network from 0.657 to 0.667. XGBoost's lead is therefore not an artifact of uneven tuning, but it is small. It does not mean XGBoost is the better choice in practice, since the decision curves of the two models lie close together (@fig-dca).
-
-**Calibration, a useful negative result.** XGBoost's raw probabilities were already well calibrated (ECE 0.004, slope 1.04), and Venn-Abers did not improve them (paired ECE difference −0.0045, CI −0.0052 to +0.0016). The calibration set happens to have a slightly higher readmission rate (11.7%) than the test set (11.1%), and the calibrators carry that offset into their test predictions. The neural network, whose raw output was overconfident (slope 0.69), did benefit: its ECE fell from 0.020 to 0.009. The lesson is to calibrate when there is evidence that it is needed rather than by reflex.
-
-## Is the model worth acting on?
-
-A threshold of 0.15 judges that catching one patient who will be readmitted is worth about 5.7 unnecessary flags (odds 0.15/0.85). At that threshold the model flags 22.9% of discharges and catches 45.6% of readmissions. Of the flagged patients, 22.1% are readmitted, about twice the base rate. Net benefit is 0.0190 (95% CI 0.0148–0.0233), up from 0.0155 in the first version, compared with −0.046 for calling everyone. Net benefit counts correct flags, not prevented readmissions. Whether a follow-up call actually keeps a flagged patient out of the hospital is a separate question that this data cannot answer.
-
-![Decision curve. The model's net benefit exceeds "flag everyone" and "flag no one" at every threshold from 0.05 to 0.40. The dashed line marks the illustrative 0.15 threshold.](figures/decision_curve.png){#fig-dca width=50%}
-
-
-## Fairness audit
-
-![Sensitivity and observed/expected ratio by group, with 95% CIs, for the selected model at threshold 0.15.](figures/subgroup_audit.png){#fig-fair width=80%}
-
-Sensitivity was 0.49 for women and 0.41 for men, and 0.52 for patients under 50 against 0.44 to 0.45 for older age bands. African American and Caucasian patients had the same sensitivity (0.46). Patients with race recorded as *unknown* (459) or *Other* (355) were flagged rarely (6.5% and 11.5%, against 22.9% overall), with sensitivities of 0.10 and 0.31. The intervals for these small groups are wide, but the pattern would need to be explained before deployment. Asian patients (138) were too few for a reliable estimate. The audit measures gaps at one threshold on one data set. It does not show whether the gaps come from the model or from how readmissions and race were recorded.
-
-## What drives the predictions
-
-By mean absolute SHAP value, the strongest predictors are discharge destination, inpatient visits in the prior year, the history feature *maximum earlier inpatient count*, medical specialty and payer. Payer is a plausible proxy for socioeconomic status, which the model card flags for review. SHAP values describe what the model relies on, not what causes readmission.
-
-# What this means in practice
-
-A hospital could use this model to rank discharges for follow-up. At the illustrative threshold it would call about one patient in four and reach close to half of those who return, with probabilities that need no recalibration. The ranking is modest (AUROC 0.688), so many readmissions would still be missed, and the subgroup gaps argue for checking sensitivity by group before go-live rather than after. None of this shows that the model would hold up on current data from another health system.
-
-The project also shows how I evaluate a clinical model. It reports calibration, net benefit and subgroup performance alongside AUROC, chooses every feature and tuning step on validation and calibration data under a stated rule, and splits and resamples by patient so that repeat stays cannot leak. The package has tests that run on synthetic data (including a no-leakage test), one-command reproduction, CI on Python 3.10 to 3.12 and a model card.
-
-# Limitations and next steps
-
-* Encounter-id order is a proxy for time. At deployment the history features need the patient's real EHR history as of discharge.
-* One public dataset from 1999–2008, one random split and one seed. Without dates or hospital identifiers, temporal and external validation are impossible here, and both would be required before real use.
-* The label records only readmissions to the same health system, and the share of readmissions captured this way may differ by group.
-* Next: repeated splits to measure split-to-split variance, group-aware thresholds, a payer-free model, and a calibration-drift monitoring plan.
-
-# How to run it
-
-Two commands reproduce everything: `readmit experiment` (the improvement study, about 35 CPU minutes) and `readmit run-all` (baseline tuning and the full study, about 12 minutes on 2 threads). Every number in this brief is written to `docs/results/`.
-
-```bash
-pip install -e ".[dev]"
-# download and unzip the UCI zip into data/raw/ (see README)
-readmit experiment && readmit run-all
-pytest && ruff check src tests
+```{=typst}
+#keyresults[
+- *Headline.* Calling the riskiest 20% of discharges reaches 42% of 30-day readmissions (95% CI 39–44%), at 4.3 calls per readmission reached. Untargeted calls need 9.0.
+- *Value.* Under the stated assumptions that program saves \$86,200 per 1,000 discharges (CI \$76,100–\$96,100). Calling every patient above the 7.3% break-even risk saves \$120,500.
+- *Known bar.* AUROC 0.688 (0.675–0.702), against 0.575 for an adapted LACE index (van Walraven et al., 2010) on the same patients.
+- *New settings.* Ranking holds on nine deployment-style holdouts (AUROC 0.651–0.693). Calibration drifts by up to 22%, and an intercept update from 1,000 local encounters removes most of it.
+]
 ```
+
+![Readmissions reached (left) and expected net saving under the transitional-care assumptions (right) per 1,000 discharges, by share of discharges called. The dotted line is untargeted calling. Diamonds are cutoffs of an adapted LACE index. Bars are 95% CIs.](figures/program_capacity.png){#fig-capacity width=84%}
+
+# What the result means
+
+With capacity for one call in five discharges, the model doubles what each call reaches. It also beats a "prior inpatient stay" rule, which reaches 55.6 readmissions per 1,000 discharges with 336 calls, while the model reaches 60.4 with 302. The break-even risk (7.3%) sits below the 11.1% base rate, so calling everyone would also pay. The model then earns its keep by finding the lowest-risk quarter of patients who can be skipped. A cheap phone call with no proven effect [@yiadom2020] needs no model at all. Across every tested range of effect and cost the top 20% program stays cost-saving, at \$22,900 to \$149,500 per 1,000 discharges.
+
+The standard bedside score does much worse here. An adapted LACE index [@vanwalraven2010] reaches an AUROC of 0.575 on these patients, against 0.684 for the validated instrument on a broader outcome.
+
+# Will it travel?
+
+I held out each admission source, the five largest specialties and the latest 20% of encounters in turn. Ranking held up in every setting, but probabilities ran up to 22% low for emergency and referral admissions, which would cut sensitivity at a fixed threshold from 0.44 to about 0.3. Refitting the intercept on 1,000 local discharges fixed it, and 250 were too few. Richer patient-history features and LightGBM with raw diagnosis codes gave no gain distinguishable from zero.
+
+# Limitations
+
+The economics are a model, not a trial. They apply one relative risk to every contacted patient and count only readmission costs. The holdouts stand in for new hospitals because the data has no dates or hospital identifiers, and the cohort is patients with diabetes from 1999–2008. Sensitivity is much lower for patients whose race was not recorded. Methods, tables, sensitivity analyses and the fairness audit are in the [technical report](https://github.com/rkesseku/readmission-risk-audit/blob/main/docs/brief/technical_report.pdf).
 
 # References {.unnumbered}
 

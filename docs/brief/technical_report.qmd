@@ -1,0 +1,258 @@
+---
+bibliography: references.bib
+csl: apa.csl
+citeproc: true
+link-citations: true
+link-bibliography: true
+linkcolor: "#1a3d7c"
+format:
+  typst:
+    papersize: us-letter
+    margin: {x: 1in, top: 1in, bottom: 0.95in}
+    fontsize: 10.5pt
+    mainfont: "Libertinus Serif"
+    section-numbering: "1.1"
+    toc: false
+---
+
+```{=typst}
+#set text(font: "Libertinus Serif", size: 10.5pt, hyphenate: true, lang: "en")
+#set par(justify: true, leading: 0.6em, spacing: 0.95em, first-line-indent: (amount: 1.2em, all: false))
+#show raw: set text(font: "DejaVu Sans Mono", size: 8.6pt)
+#show link: set text(fill: rgb("#1a3d7c"))
+#show cite: set text(fill: rgb("#1a3d7c"))
+#show <refs>: set par(hanging-indent: 0.5in, first-line-indent: 0pt, justify: false)
+#set bibliography(title: "References")
+#show bibliography: set text(size: 9.5pt)
+#show bibliography: set par(justify: false)
+// Headings: black, numbered, compact
+#show heading: set text(fill: black)
+#show heading.where(level: 1): it => block(above: 1.35em, below: 0.7em)[#set text(size: 12pt, weight: "bold"); #it]
+#show heading.where(level: 2): it => block(above: 1.1em, below: 0.55em)[#set text(size: 10.5pt, weight: "bold", style: "italic"); #it]
+#show heading.where(level: 3): it => block(above: 0.9em, below: 0.4em)[#set text(size: 10.5pt, weight: "regular", style: "italic"); #it]
+// Booktabs tables, captions above tables and below figures, 9.5pt captions with bold labels
+#set table.hline(stroke: 0.5pt)
+#show table: it => box(stroke: (top: 0.9pt, bottom: 0.9pt), it)
+#show table: set text(size: 9.3pt)
+#show table: set par(justify: false)
+#show figure.where(kind: table): set figure.caption(position: top)
+#show figure.caption: set text(size: 9.3pt)
+#show figure.caption: set par(justify: true, first-line-indent: 0pt)
+#show figure.caption: it => context [#strong[#it.supplement~#it.counter.display(it.numbering).] #it.body]
+#set figure(gap: 0.8em)
+#show figure: set block(above: 1.3em, below: 1.3em)
+#set list(indent: 0.9em, body-indent: 0.5em)
+#set enum(indent: 0.9em, body-indent: 0.5em)
+// Running head from page 2, centered page number
+#set page(
+  header: context { if counter(page).get().first() > 1 [
+    #set text(size: 8.5pt, fill: rgb("#555555"))
+    #smallcaps[R. Kesseku] #h(1fr) #emph[Hospital Readmission Risk Audit]
+    #v(-0.55em) #line(length: 100%, stroke: 0.4pt + rgb("#999999"))
+  ] },
+  numbering: "1",
+  footer: context {
+    set text(size: 8.5pt)
+    if counter(page).get().first() == 1 {
+      line(length: 28%, stroke: 0.4pt + rgb("#999999"))
+      v(-0.4em)
+      text(fill: rgb("#444444"))[Code, data and reproduction steps: #link("https://github.com/rkesseku/readmission-risk-audit")[github.com/rkesseku/readmission-risk-audit]]
+      v(-0.1em)
+    }
+    align(center, counter(page).display("1"))
+  },
+)
+#let keyresults(body) = block(width: 100%, inset: (x: 10pt, y: 8pt), stroke: (top: 0.6pt, bottom: 0.6pt), above: 1em, below: 1.2em)[
+  #set text(size: 9.6pt)
+  #set par(first-line-indent: 0pt, justify: false)
+  #text(weight: "bold", size: 9.6pt)[Key results] \
+  #body
+]
+// Title block
+#align(center)[
+  #set par(justify: false, first-line-indent: 0pt)
+  #v(0.2em)
+  #text(size: 16.5pt, weight: "bold")[Hospital Readmission Risk Audit]
+  #v(0.35em)
+  #text(size: 11.5pt, style: "italic")[From a 30-day readmission score to a priced follow-up program, tested in settings the model never saw. Technical report]
+  #v(0.9em)
+  #text(size: 11pt)[Reagan Kesseku, Ph.D.]
+  #v(0.2em)
+]
+#v(0.6em)
+#pad(x: 0.45in)[
+  #set text(size: 9.6pt)
+  #set par(first-line-indent: 0pt, justify: true)
+  #align(center)[#text(weight: "bold", size: 9.6pt)[Abstract]]
+  #v(-0.2em)
+  A 30-day readmission costs a US hospital about \$15,200 on average, and follow-up programs that could prevent some of them cannot reach every patient. I built a reproducible study on 99,340 encounters from the public UCI Diabetes 130-US Hospitals data and asked what a hospital actually gets from a readmission model. Calling the riskiest 20% of discharges reaches 41.8% of readmissions (95% CI 39.1–44.4%), at 4.3 calls per readmission reached against 9.0 for untargeted calls. Under published assumptions for a transitional-care program, contacting every patient whose calibrated risk exceeds the break-even 7.3% saves an expected \$120,500 per 1,000 discharges, \$18,800 more than contacting everyone. The model's AUROC of 0.688 (0.675–0.702) is far above an adapted LACE index on the same patients (0.575, CI 0.562–0.588). Held-out admission sources, specialties and later encounters show that ranking travels well (AUROC 0.651–0.693), while calibration drifts by up to 22% in some settings. An intercept update fitted on 1,000 local encounters removes most of that drift. A richer patient-history feature set added a gain too small to distinguish from zero. Every interval comes from a bootstrap that resamples patients.
+  #v(0.3em)
+  #emph[Keywords:] hospital readmission, clinical prediction models, decision analysis, calibration, external validation, transitional care
+]
+```
+
+```{=typst}
+#keyresults[
+- Top 20% program: 46 of 111 readmissions per 1,000 discharges reached with 201 calls, 4.3 calls per readmission reached (random calls: 9.0)
+- Transitional-care assumptions: top 20% saves \$86,200 per 1,000 discharges (CI \$76,100–\$96,100), the break-even threshold policy saves \$120,500
+- Against a known bar: AUROC 0.688 vs 0.575 for an adapted LACE index on the same test patients
+- New settings: AUROC 0.651–0.693 on nine holdouts, calibration drift up to O/E 1.22, fixed by a 1,000-encounter intercept update
+- Stack: Python, pandas, scikit-learn, XGBoost, LightGBM, Optuna, R/ggplot2, pytest, GitHub Actions
+]
+```
+
+# The problem
+
+Unplanned readmissions within 30 days are expensive. In 2018 the average 30-day all-cause readmission of a US adult cost \$15,200 [@weiss2021hcup]. Hospitals respond with post-discharge follow-up: a nurse call, a medication review or an early clinic visit. Staff time is limited, so someone has to decide who gets the call, and a risk model is one way to decide.
+
+A manager weighing such a model needs answers to plain questions. How many readmissions does a program of a given size reach? What does each prevented readmission cost, and is the program better than calling everyone or calling no one? Does the score beat the standard bedside tool? Will it still work at a hospital, a service or a year it was not trained on? Most published readmission models answer none of these and report only the area under the ROC curve (AUROC). This report answers each of them on public data, with every number taken from a run of the code and every interval from a bootstrap that resamples patients.
+
+# Data and approach
+
+## Data
+
+The UCI *Diabetes 130-US Hospitals* data [@strack2014] holds 101,766 inpatient encounters for patients with diabetes at 130 US hospitals between 1999 and 2008. Following Strack et al., encounters ending in death or hospice are removed and diagnoses are grouped into nine categories. This leaves 99,340 encounters from 69,987 patients, 11.3% of them readmitted within 30 days. The random-split test set holds 19,944 encounters from 13,998 patients (11.1% readmitted).
+
+## Approach
+
+![Study design. Patients, not encounters, are divided into training, calibration and test sets. Models are trained and tuned on the first, chosen and calibrated on the second, and evaluated once on the third. Everything inside the dashed frame is computed on the test set.](figures/architecture.png){#fig-arch width=97%}
+
+1. **Leak-free splits and features.** Patients are assigned 60/20/20 to training, calibration and test sets. The 257 features cover prior health-care use, 23 diabetes medications, age, admission and discharge categories, diagnosis groups, ICD-9 chapters, 13 comorbidity flags and a *history* block built only from each patient's earlier encounters (encounter-id order stands in for time because the data has no dates).
+2. **Models.** XGBoost [@chen2016xgboost] with hyperparameters from a 50-trial Optuna [@akiba2019] search, against an L2 logistic regression and a small neural network tuned on the same validation split. Selection uses calibration-split AUROC only. Platt, isotonic and Venn-Abers [@vovk2014] calibrators are fitted on the calibration split.
+3. **Follow-up program.** For programs that call the top 5% to 50% of discharges (score cutoffs fixed on the calibration split, as a deployed program would fix them), I count calls and readmissions reached per 1,000 discharges. Under explicit assumptions (@tbl-assume) I convert reach into readmissions prevented, program cost and net saving. If a contact costs $c$, the intervention multiplies readmission risk by a relative risk $r$ and a readmission costs $C$, contacting a calibrated patient pays off when risk exceeds $p^* = c / ((1-r) C)$. The expected net saving of the policy "contact if risk $>= p^*$" equals $((1-r)C - c)$ times its net benefit at threshold $p^*$ [@vickers2006], so the program view and the decision curve are the same analysis in different units.
+4. **A known bar.** I compute an adapted LACE index [@vanwalraven2010] on the same test patients and compare it with the model as a ranking and as a program.
+5. **New settings.** Nine holdouts mimic deployment somewhere new: the latest 20% of encounters by encounter id, and leave-one-group-out by admission source (emergency, referral, transfer) and by medical specialty (five largest). For group holdouts the model is developed only on patients who never appear in the held-out group. I report AUROC, calibration slope, calibration-in-the-large and sensitivity, then recalibrate on 250 or 1,000 local encounters (50 random draws each) and score the rest of that setting [@vancalster2019].
+6. **One stronger model.** Two challengers face the selection rule used throughout (better AUROC on both validation and calibration splits). One adds features of the immediately previous encounter. The other is LightGBM [@ke2017lightgbm] with native categoricals, which can use the raw ICD-9 codes.
+
+| Assumption | Base | Range tested | Source |
+|------------------------------------|---------|----------------------------|------------------------------|
+| Cost of a 30-day readmission | \$15,200 | \$10,900–\$16,400 (by payer) | @weiss2021hcup |
+| Transitional-care contact | \$201 | \$100–\$402 (half to double) | @cms2025pfs, CPT 99495 |
+| Effect of transitional care (RR) | 0.82 | 0.73–0.91 (95% CI) | @leppin2014, 42 trials |
+| Nurse phone call | \$4.69 | – | @liu2020tdabc |
+| Effect of a phone call (RR) | 0.974 | – | @yiadom2020, 14.9% vs 15.3% |
+
+: Economic assumptions. The transitional-care program is the headline scenario. The contact-cost range is my choice (half to double), not a published interval. The RR is applied equally to every contacted patient. {#tbl-assume}
+
+# Results
+
+## What a follow-up program gets from the model
+
+Calling the riskiest 20% of discharges means 201 calls per 1,000 discharges (CI 193–210). Those calls reach 46.3 of the 111 readmissions (41.8%, CI 39.1–44.4%), or 4.3 calls per readmission reached (4.1–4.7). Calling 20% of patients at random reaches 22.1, at 9.0 calls each, so the model doubles the yield of every call. A simple rule, "call anyone with an inpatient stay in the past year", uses 336 calls to reach 55.6 readmissions (6.0 calls each). The model reaches more (60.4) with fewer calls (302) at the top 30% (@tbl-capacity, @fig-capacity).
+
+| Program | Calls | Reached | Share | Calls per reached | Prevented | Net saving (95% CI) |
+|-------------------------------------|------|-------|-------|----------|--------|---------------------------|
+| Model, top 5% | 50 | 17.4 | 15.8% | 2.9 | 3.1 | \$37,600 |
+| Model, top 10% | 100 | 28.2 | 25.5% | 3.5 | 5.1 | \$57,200 |
+| Model, top 20% | 201 | 46.3 | 41.8% | 4.3 | 8.3 | \$86,200 (\$76,100–\$96,100) |
+| Model, top 30% | 302 | 60.4 | 54.6% | 5.0 | 10.9 | \$104,400 |
+| Model, top 50% | 500 | 81.0 | 73.2% | 6.2 | 14.6 | \$121,100 |
+| Model, break-even (risk ≥ 7.3%) | 743 | 98.6 | 89.2% | 7.5 | 17.8 | **\$120,500** (\$108,200–\$134,100) |
+| Adapted LACE ≥ 10 | 137 | 22.2 | 20.1% | 6.1 | 4.0 | \$33,300 |
+| Adapted LACE ≥ 8 | 401 | 54.7 | 49.4% | 7.3 | 9.8 | \$68,900 |
+| Rule: inpatient stay, prior year | 336 | 55.6 | 50.2% | 6.0 | 10.0 | \$84,500 |
+| Call everyone | 1,000 | 110.6 | 100% | 9.0 | 19.9 | \$101,600 (\$87,800–\$115,500) |
+| Call nobody | 0 | 0 | 0% | – | 0 | \$0 |
+
+: Follow-up programs per 1,000 test discharges. Prevented readmissions and net saving use the transitional-care assumptions in @tbl-assume. Net saving is the expected readmission cost avoided minus the program cost. 95% CIs (patient bootstrap, assumptions fixed) are shown for the main rows. {#tbl-capacity}
+
+![Readmissions reached (left) and net saving under the transitional-care assumptions (right) for programs of increasing size. The dotted line is untargeted calling and the dashed line marks the top 20% program. The model point at 74% is the break-even policy. Diamonds are adapted LACE cutoffs of 12, 10, 8 and 6. Bars are 95% CIs.](figures/program_capacity.png){#fig-capacity width=100%}
+
+## What the program is worth, and when the model matters
+
+Under the transitional-care assumptions the break-even risk is 7.3%, below the 11.1% base rate. Calling everyone therefore pays for itself (\$101,600 per 1,000 discharges), and a top 20% program saves \$15,400 less than calling everyone (CI \$6,800–\$24,700 less), although it spends a fifth as much and earns \$10,350 net per prevented readmission. The model's best use under these assumptions is the break-even policy, which skips the lowest-risk 26% of patients and saves \$18,800 (CI \$15,300–\$22,900) more than calling everyone. On the decision curve this is a net benefit of 0.048 (0.043–0.053) against 0.040 (0.035–0.046) for treating everyone at threshold 0.073 (@fig-dca).
+
+The economics depend heavily on the intervention. A single nurse phone call costs only \$4.69 [@liu2020tdabc] but showed almost no effect in a pragmatic trial [@yiadom2020]. With those numbers the break-even risk is 1.2%, calling everyone is best, and the model adds nothing beyond saving calls when capacity is capped. The one-way sensitivity analysis (@fig-sens, left) shows that the top 20% program stays cost-saving across every tested range, from \$22,900 per 1,000 discharges if the intervention is weak (RR 0.91) to \$149,500 if it is strong (RR 0.73). The surface on the right shows where the model beats the better of the two default strategies. The gain is largest, up to \$115,500 per 1,000 discharges (relative risk 0.70, \$522 per contact), when a contact costs about what an average patient's expected saving is worth, which is exactly where calling everyone stops paying. At the base assumptions the gain is \$18,800.
+
+::: {#fig-sens layout-ncol=2}
+![](figures/tornado.png)
+
+![](figures/value_surface.png)
+
+Sensitivity of the program value. Left: net saving of the top 20% program as each assumption moves across its range in @tbl-assume (vertical line, base case). Right: extra net saving per 1,000 discharges of the break-even model policy over the better of "call everyone" and "call nobody", by contact cost and intervention relative risk. Calling everyone loses money to the right of the dashed line. Circles mark the two published scenarios.
+:::
+
+![Decision curve on the test set. The model's net benefit exceeds "flag everyone" and "flag no one" at every threshold from 0.05 to 0.40. The dashed line marks the illustrative 0.15 threshold.](figures/decision_curve.png){#fig-dca width=50%}
+
+## Against a known bar
+
+LACE [@vanwalraven2010] scores length of stay, acuity of admission, Charlson comorbidity and emergency visits, and reached a C statistic of 0.684 in its own validation, for death or urgent readmission. The HOSPITAL score reported 0.71 [@donze2013] but needs discharge hemoglobin and sodium, which this data lacks. I adapted LACE to the available fields (Charlson from three ICD-9 codes, emergency visits over the past year rather than six months, emergency admission type as acuity). On the same test patients it reaches an AUROC of 0.575 (0.562–0.588), and the model leads it by 0.113 AUROC (paired CI 0.100–0.128). As a program, calling patients with an adapted LACE of 10 or more uses 137 calls per 1,000 discharges to reach 22.2 readmissions (6.1 calls each), while the model's top 15% uses 153 calls to reach 38.4. A LACE cutoff of 8 needs 401 calls to reach 54.7, against 71.2 for the model's top 40% (405 calls). The adaptation is cruder than the validated instrument, so this comparison says the published 0.684 does not transfer to this data in this form, not that LACE is a poor score in general.
+
+## Discrimination and calibration
+
+| Model | AUROC (95% CI) | PR area | Brier | ECE raw | ECE Venn-Abers |
+|--------------------------|--------------------------|----------|---------|----------|-------------------|
+| XGBoost (selected) | **0.688** (0.675–0.702) | **0.242** | **0.0926** | **0.0044** | 0.0089 |
+| Logistic regression | 0.677 (0.663–0.692) | 0.226 | 0.0936 | 0.0070 | **0.0078** |
+| Neural network | 0.667 (0.653–0.682) | 0.214 | 0.0949 | 0.0201 | 0.0086 |
+
+: Test-set results. Both baselines were tuned on the validation split. XGBoost beats logistic regression by 0.011 AUROC (paired CI 0.006–0.017) and the network by 0.022 (0.014–0.029). Bold marks the best value in each column. {#tbl-results}
+
+The history features delivered almost all of the improvement over the first version (+0.008 AUROC, paired CI +0.003 to +0.014). Raw XGBoost was already well calibrated (ECE 0.004, slope 1.04), and Venn-Abers did not improve it (paired ECE difference −0.0045, CI −0.0052 to +0.0016) because the calibration split happens to have a slightly higher readmission rate (11.7%) than the test split (11.1%). The neural network, whose raw output was overconfident (slope 0.69), did benefit.
+
+## Does it hold up in a new setting?
+
+Ranking travels well. Across the nine holdouts AUROC runs from 0.651 (cardiology) to 0.693 (emergency/trauma specialty), close to what the random-split model achieves on the same groups (@fig-shift). The largest gap is in the later-encounters holdout: 0.690 against 0.723 for the random-split model on the later encounters in its own test set. That comparison is unpaired, and the random-split model saw patients from the whole period, so part of the gap is the advantage of interpolating rather than forecasting.
+
+Calibration travels less well. When emergency admissions are held out, the model developed on the other 34,916 encounters (8.2% readmitted) meets a setting with a 12.0% rate. It under-predicts by 22% (O/E 1.22, calibration-in-the-large +0.23, CI +0.20 to +0.26), and its sensitivity at the 0.15 threshold falls to 0.34, against 0.44 for the random-split model's raw output. Referral admissions show the same pattern (O/E 1.19, sensitivity 0.29). The later-encounters holdout drifts the other way (O/E 0.93). Discrimination survives these shifts, but any fixed probability threshold, and the dollar figures above, would not.
+
+![Nine deployment-style holdouts. Points and bars show the model developed without each setting, with 95% patient-bootstrap CIs. Crosses show the random-split model scored on the same group in its own test set. Dashed lines mark perfect calibration.](figures/shift.png){#fig-shift width=100%}
+
+A small local sample fixes most of the drift. Updating only the intercept on 1,000 local encounters brings calibration-in-the-large from +0.23 to +0.01 for emergency admissions (median over 50 draws, ECE 0.021 to 0.011) and from +0.20 to +0.03 for referrals (ECE 0.017 to 0.007). With 250 encounters the update is too noisy and made ECE worse in the settings that were already well calibrated (later encounters: 0.008 to 0.016). Refitting the slope as well was never better than the intercept-only update. The practical rule is to monitor calibration-in-the-large, and update the intercept from about 1,000 local encounters once drift is clear (@tbl-recal).
+
+| Held-out setting | O/E | CITL before | CITL, 250 | CITL, 1,000 | ECE before | ECE, 1,000 |
+|----------------------------|------|----------|----------|----------|----------|----------|
+| Admitted via emergency | 1.22 | 0.23 | −0.06 | 0.01 | 0.021 | 0.011 |
+| Admitted on referral | 1.19 | 0.20 | 0.01 | 0.03 | 0.017 | 0.007 |
+| Family/general practice | 1.10 | 0.11 | 0.00 | −0.03 | 0.013 | 0.012 |
+| Later 20% of encounters | 0.93 | −0.08 | −0.01 | 0.00 | 0.008 | 0.010 |
+| Cardiology | 0.90 | −0.12 | 0.01 | 0.00 | 0.010 | 0.008 |
+
+: Intercept-only recalibration on a local sample, scored on the rest of each held-out setting (medians over 50 random draws). CITL is calibration-in-the-large (ideal 0), before and after an intercept update on 250 or 1,000 local encounters. The other four holdouts had O/E between 0.92 and 1.07 and are in `shift.json`. {#tbl-recal}
+
+## A stronger model?
+
+| Challenger | Validation | Calibration | Test | Test Δ vs. XGBoost (95% CI) | Kept |
+|------------------------------------------|----------|-----------|-------|--------------------------|------|
+| XGBoost (headline) | 0.690 | 0.686 | 0.688 | – | – |
+| XGBoost with previous-encounter features | 0.693 | 0.688 | 0.691 | +0.003 (−0.001, +0.006) | yes |
+| LightGBM, native categoricals | 0.690 | 0.679 | 0.682 | −0.006 (−0.011, −0.0005) | no |
+
+: Two challengers on the same split. Paired, patient-clustered bootstrap CIs on test. {#tbl-chal}
+
+Fifteen features of the previous encounter (its length of stay, medications, discharge destination, whether it was followed by a readmission, the change since then and the gap in encounter id) passed the selection rule but moved test AUROC by only +0.003, with a CI that includes zero. LightGBM with the raw ICD-9 codes as categories did worse on the calibration split and on test. CatBoost was the intended native-categorical model but could not be installed in the build environment. I did not fold the sequence features into the headline model, so every other number in this report comes from the same model. The pattern repeats the one from the first improvement round. Once patient history is included, this data allows an AUROC of about 0.69 and little more.
+
+## Fairness and drivers
+
+![Sensitivity and observed/expected ratio by group, with 95% CIs, for the selected model at threshold 0.15.](figures/subgroup_audit.png){#fig-fair width=80%}
+
+At threshold 0.15, sensitivity was 0.49 for women and 0.41 for men, and 0.52 for patients under 50 against 0.44 to 0.45 for older bands. Patients with race recorded as *unknown* (459) or *Other* (355) were flagged rarely (6.5% and 11.5%) and had sensitivities of 0.10 and 0.31. The same low sensitivity for unknown race appears in every holdout where it can be estimated (0.09 to 0.21). The strongest predictors by mean absolute SHAP value [@lundberg2020] are discharge destination, prior-year inpatient visits, the history feature *maximum earlier inpatient count*, medical specialty and payer, and payer is a plausible socioeconomic proxy that the model card [@mitchell2019] flags.
+
+# What this means in practice
+
+A hospital with capacity for one call in five discharges would reach about 42% of its readmissions, twice what untargeted calls reach, and under the published transitional-care assumptions would save money doing so. If capacity is not the constraint, the model's job changes from picking patients to skipping the lowest-risk quarter, and its value then depends on what the intervention costs and how well it works. A cheap phone call with no proven effect needs no model at all. Before go-live the hospital should check calibration on its own first 1,000 discharges and update the intercept if it has drifted, since thresholds and savings both depend on it, and should review the low sensitivity for patients with unrecorded race.
+
+# Limitations and next steps
+
+* The economic model is simple. It applies one relative risk to every contacted patient, although effects may be larger or smaller in high-risk patients. It counts only readmission costs and ignores staff capacity, patient burden and penalties. The \$201 contact cost is a Medicare fee for one transitional-care visit, which probably understates the cost of the complex programs behind the pooled 0.82 effect, so the sensitivity range matters more than the base case.
+* Encounter-id order is a proxy for time, and the holdouts are proxies for new hospitals because the data has no dates or hospital identifiers.
+* The adapted LACE is cruder than the validated instrument, and the published HOSPITAL score could not be computed.
+* The data covers patients with diabetes from 1999–2008, and the label counts only readmissions to the same health system.
+* Next: price the program with a hospital's own costs, measure the intervention effect by risk band, and test the recalibration rule prospectively.
+
+# How to run it
+
+Four commands reproduce everything: `readmit experiment` (the improvement study, about 35 CPU minutes), `readmit run-all` (models, calibration, program and LACE analyses, about 12 minutes), `readmit shift` (holdouts) and `readmit challenger`. Every number in this report is written to `docs/results/`.
+
+```bash
+pip install -e ".[dev]"
+# download and unzip the UCI zip into data/raw/ (see README)
+readmit run-all && readmit shift && readmit challenger
+Rscript docs/brief/make_figures.R
+pytest && ruff check src tests
+```
+
+# References {.unnumbered}
+
+::: {#refs}
+:::

@@ -76,7 +76,7 @@ class XGBModel:
     name = "xgboost"
 
     def __init__(self, seed: int = 0, n_estimators: int | None = None,
-                 params: dict | None = None):
+                 params: dict | None = None, n_jobs: int = 2):
         p = dict(BASE_XGB_PARAMS if params is None else params)
         if n_estimators is not None:
             p["n_estimators"] = n_estimators
@@ -85,7 +85,7 @@ class XGBModel:
             eval_metric="logloss",
             early_stopping_rounds=100,
             tree_method="hist",
-            n_jobs=2,
+            n_jobs=n_jobs,
             random_state=seed,
         )
 

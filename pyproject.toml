@@ -25,7 +25,8 @@ dependencies = [
 
 [project.optional-dependencies]
 experiment = ["optuna>=3.0"]
-dev = ["pytest>=8.0", "ruff>=0.6", "optuna>=3.0"]
+challenger = ["lightgbm>=4.0"]
+dev = ["pytest>=8.0", "ruff>=0.6", "optuna>=3.0", "lightgbm>=4.0"]
 
 [project.scripts]
 readmit = "readmit.cli:main"

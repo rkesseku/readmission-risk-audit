@@ -1,7 +1,7 @@
 # Model card: 30-day readmission risk (XGBoost)
 
 Format adapted from Mitchell et al., 2019, "Model Cards for Model Reporting". All figures are from
-`docs/results/metrics.json` and `docs/results/experiment.json` (seed 0).
+`docs/results/metrics.json`, `shift.json`, `challenger.json` and `experiment.json` (seed 0).
 
 ## Model details
 
@@ -52,11 +52,24 @@ these features must be computed from the patient's actual EHR history as of the 
 Of the v0.2.0 improvement, history features account for nearly all the test gain (+0.008). Comorbidity coding and
 tuning improved validation and calibration AUROC slightly but not test AUROC.
 
+## Use as a follow-up program
+
+Per 1,000 test discharges, calling the top 20% by score (cutoff fixed on the calibration split) makes 201 calls
+and reaches 46.3 readmissions (41.8%, CI 39.1–44.4%), 4.3 calls per readmission reached against 9.0 for
+untargeted calls. An adapted LACE index reaches an AUROC of 0.575 (0.562–0.588) on the same patients. Under
+published transitional-care assumptions (contact $201, relative risk 0.82, readmission $15,200) the top 20%
+program saves an expected $86,200 per 1,000 discharges. Calling everyone above the 7.3% break-even risk saves
+$120,500, $18,800 (CI $15,300–$22,900) more than calling everyone. These dollar figures are only as good as the
+assumptions. See the README for sources and the sensitivity analysis.
+
 ## Calibration
 
 The raw model is well calibrated. Post-hoc recalibration on the calibration split, which has a slightly higher
 readmission rate (11.7% vs. 11.1% in test), did not improve ECE (paired Δ −0.0045, CI −0.0052 to +0.0016).
 A deployment should monitor calibration-in-the-large locally and recalibrate only when drift is detected.
+In deployment-style holdouts (`readmit shift`) the model under-predicted held-out emergency admissions by 22%
+(O/E 1.22) and referral admissions by 19%. An intercept-only update fitted on 1,000 local encounters removed most
+of the drift (calibration-in-the-large +0.23 → +0.01 and +0.20 → +0.03), and 250 encounters were too few.
 
 ## Subgroup performance
 
@@ -76,5 +89,7 @@ fewer risk signals.
 
 ## Caveats
 
-One dataset and one random split from data now 15+ years old, with no temporal or external validation.
+One dataset from data now 15+ years old. There is no true temporal or external validation: the later-encounter
+and leave-one-group-out holdouts (AUROC 0.651–0.693) are proxies, because the data has no dates or hospital
+identifiers.
 Encounters are clustered within patients; the CIs account for this.

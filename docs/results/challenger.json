@@ -1,0 +1,118 @@
+{
+  "seed": 0,
+  "n_boot": 500,
+  "sequence_features": [
+    "prev_time_in_hospital",
+    "prev_num_medications",
+    "prev_num_lab_procedures",
+    "prev_number_diagnoses",
+    "prev_num_procedures",
+    "prev_discharged_home",
+    "prev_discharged_snf",
+    "prev_insulin",
+    "prev_readmit30",
+    "prev_same_diag_group",
+    "delta_num_medications",
+    "delta_number_diagnoses",
+    "log_encounter_gap",
+    "prior_same_diag_group",
+    "prior_mean_days"
+  ],
+  "selection_rule": "kept only if AUROC beats xgboost on both validation and calibration splits; test never used for selection",
+  "lightgbm_tuning": {
+    "grid": [
+      {
+        "params": {
+          "num_leaves": 15,
+          "cat_smooth": 10.0
+        },
+        "val_auroc": 0.680162263345748,
+        "best_iteration": 117
+      },
+      {
+        "params": {
+          "num_leaves": 15,
+          "cat_smooth": 50.0
+        },
+        "val_auroc": 0.6880923630509002,
+        "best_iteration": 236
+      },
+      {
+        "params": {
+          "num_leaves": 31,
+          "cat_smooth": 10.0
+        },
+        "val_auroc": 0.6811120325108628,
+        "best_iteration": 117
+      },
+      {
+        "params": {
+          "num_leaves": 31,
+          "cat_smooth": 50.0
+        },
+        "val_auroc": 0.6899463163407822,
+        "best_iteration": 170
+      },
+      {
+        "params": {
+          "num_leaves": 63,
+          "cat_smooth": 10.0
+        },
+        "val_auroc": 0.6787372458876474,
+        "best_iteration": 120
+      },
+      {
+        "params": {
+          "num_leaves": 63,
+          "cat_smooth": 50.0
+        },
+        "val_auroc": 0.690067189439789,
+        "best_iteration": 195
+      }
+    ],
+    "best_params": {
+      "num_leaves": 63,
+      "cat_smooth": 50.0
+    }
+  },
+  "models": {
+    "xgboost": {
+      "validation_auroc": 0.6897663402971757,
+      "calibration_auroc": 0.6862965970956523,
+      "test_auroc": 0.688004401632424,
+      "test_brier": 0.09258578567319363,
+      "test_ece": 0.00441999328810224
+    },
+    "xgboost_sequence": {
+      "validation_auroc": 0.69295371663563,
+      "calibration_auroc": 0.6880244882080518,
+      "test_auroc": 0.6906767738576625,
+      "test_brier": 0.09255695175691935,
+      "test_ece": 0.006346253980611625,
+      "kept": true,
+      "test_auroc_diff_vs_xgboost": {
+        "diff": 0.0026723722252384174,
+        "ci": [
+          -0.0006813551484490587,
+          0.00634487610666351
+        ]
+      }
+    },
+    "lightgbm_native": {
+      "validation_auroc": 0.690067189439789,
+      "calibration_auroc": 0.6791762150834145,
+      "test_auroc": 0.6816732919281325,
+      "test_brier": 0.0929379005720279,
+      "test_ece": 0.007921939288301661,
+      "kept": false,
+      "test_auroc_diff_vs_xgboost": {
+        "diff": -0.006331109704291515,
+        "ci": [
+          -0.011465934176198709,
+          -0.00048640774805934814
+        ]
+      }
+    }
+  },
+  "runtime_seconds": 504.0
+}

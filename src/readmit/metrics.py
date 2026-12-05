@@ -164,3 +164,18 @@ def auroc_stat(y: np.ndarray, p: np.ndarray) -> float:
 
 def auprc_stat(y: np.ndarray, p: np.ndarray) -> float:
     return float(average_precision_score(y, p))
+
+
+def json_safe(obj):
+    """Replace non-finite floats (inf, nan) with None so the output is strict JSON."""
+    if isinstance(obj, dict):
+        return {k: json_safe(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [json_safe(v) for v in obj]
+    if isinstance(obj, (float, np.floating)):
+        return float(obj) if np.isfinite(obj) else None
+    if isinstance(obj, np.integer):
+        return int(obj)
+    if isinstance(obj, np.bool_):
+        return bool(obj)
+    return obj
