@@ -109,7 +109,7 @@ held-out group (`readmit shift`, [`docs/results/shift.json`](docs/results/shift.
 
 ## Can a stronger model do better?
 
-Two challengers faced the same rule the original experiment used (beat XGBoost on both the validation and the
+Two challengers faced the same selection rule as the feature experiment (beat XGBoost on both the validation and the
 calibration split), with paired patient-bootstrap CIs on test (`readmit challenger`,
 [`docs/results/challenger.json`](docs/results/challenger.json)).
 
@@ -175,13 +175,13 @@ The numbers in this section come from `readmit experiment` (seed 0, 50 Optuna tr
 and [`docs/results/metrics.json`](docs/results/metrics.json). The test split has 19,944 encounters from
 13,998 patients, with a prevalence of 11.1%.
 
-**Model-improvement experiment (XGBoost).** Each step builds on the previous one and is kept only if
+**Feature and tuning experiment (XGBoost).** Each step adds to the one before and is kept only if
 AUROC rises on *both* the validation and the calibration split. The test split was never used for selection.
-Test deltas are measured against the original model, with paired, patient-clustered bootstrap 95% CIs.
+Test deltas are measured against the base feature set, with paired, patient-clustered bootstrap 95% CIs.
 
-| Step | Validation AUROC | Calibration AUROC | Test AUROC | Test Δ vs. original (95% CI) | Kept |
+| Step | Validation AUROC | Calibration AUROC | Test AUROC | Test Δ vs. base (95% CI) | Kept |
 |---|---|---|---|---|---|
-| 0. Original (v0.1.0, 180 features) | 0.677 | 0.673 | 0.6805 | – | – |
+| 0. Base features (180), default hyperparameters | 0.677 | 0.673 | 0.6805 | – | – |
 | 1. + patient-history features | 0.689 | 0.684 | 0.6883 | +0.0079 (+0.0041 to +0.0119) | yes |
 | 2. + ICD-9 chapters and comorbidity flags | 0.690 | 0.685 | 0.6885 | +0.0081 (+0.0030 to +0.0135) | yes |
 | 3. + Optuna tuning (50 trials) | 0.693 | 0.687 | 0.6883 | +0.0078 (+0.0027 to +0.0135) | yes |
@@ -190,15 +190,14 @@ Almost all of the gain came from the history features. Richer diagnosis coding a
 selection rule by small margins on validation and calibration (+0.001 and +0.002 to +0.003) but added nothing
 measurable on test. Step 3's validation figure is optimistic because Optuna tuned on that split. The final
 configuration (all three steps) is stored in [`src/readmit/config.py`](src/readmit/config.py), and `run-all` uses it.
-`run-all` now fits XGBoost with 2 threads instead of 4. Histogram sums are then accumulated in a different order,
-which moves its test AUROC from the experiment's 0.6883 to 0.6880. The experiment table was not re-run.
+XGBoost accumulates histogram sums in a thread-dependent order, so its test AUROC can move in the fourth decimal
+with the thread count.
 
 **Discrimination and calibration on the test split (final configuration, tuned baselines)**
 
-The validation-split grid search chose logistic `C` = 1.0, with validation AUROC 0.683. The previous fixed
-`C` = 0.1 scored 0.683 as well, and every value from 1e-4 to 1e2 lay within 0.0035. For the MLP it chose
-hidden layers (128, 64) and `alpha` = 0.1 (validation AUROC 0.671 vs. 0.654 for the previous fixed (64, 32),
-`alpha` = 0.01). XGBoost scored 0.690 on the same split. Selection on the calibration split still picks
+The validation-split grid search chose logistic `C` = 1.0, with validation AUROC 0.683, and every value from
+1e-4 to 1e2 lay within 0.0035 of it. For the MLP it chose hidden layers (128, 64) and `alpha` = 0.1 (validation
+AUROC 0.671, against 0.654 for the smaller (64, 32) network with `alpha` = 0.01). XGBoost scored 0.690 on the same split. Selection on the calibration split still picks
 XGBoost (calibration AUROC 0.686 vs. 0.669 for logistic regression and 0.657 for the MLP).
 
 | Model | AUROC (95% CI) | AUPRC | Brier | ECE uncalibrated | ECE Venn-Abers |
@@ -207,11 +206,10 @@ XGBoost (calibration AUROC 0.686 vs. 0.669 for logistic regression and 0.657 for
 | Logistic regression (`C` = 1.0) | 0.677 (0.663–0.692) | 0.226 | 0.0936 | 0.0070 | 0.0078 |
 | MLP (128, 64), `alpha` = 0.1 | 0.667 (0.653–0.682) | 0.214 | 0.0949 | 0.0201 | 0.0086 |
 
-* With both baselines tuned on the same validation split as XGBoost, XGBoost still beats logistic regression,
-  by **+0.011 AUROC** (paired CI +0.006 to +0.017). Against the untuned `C` = 0.1 baseline the gap was
-  +0.012 (+0.006 to +0.017). Tuning barely moved logistic regression (test AUROC 0.676 → 0.677), so the earlier
-  comparison was not materially inflated. The gap is real but small. Tuning helped the MLP more
-  (0.657 → 0.667), cutting XGBoost's lead over it from +0.031 to **+0.022** (+0.014 to +0.029).
+* With both baselines tuned on the same validation split as XGBoost, XGBoost beats logistic regression
+  by **+0.011 AUROC** (paired CI +0.006 to +0.017) and the MLP by **+0.022** (+0.014 to +0.029). Logistic
+  regression is insensitive to its regularization strength, so the gap is real but small and not an artefact
+  of tuning.
 * **Post-hoc calibration did not help the selected model.** Raw XGBoost (trained on log-loss) was already
   well calibrated (ECE 0.0044, slope 1.04). Venn-Abers gave ECE 0.0089. The paired difference is
   −0.0045 (95% CI −0.0052 to +0.0016), so the interval includes zero. The calibration split
@@ -221,7 +219,7 @@ XGBoost (calibration AUROC 0.686 vs. 0.669 for logistic regression and 0.657 for
 
 **Decision curve.** At the 0.15 threshold the selected model (Venn-Abers output) flags 22.9% of
 discharges, catches 45.6% of readmissions (TPR) with PPV 22.1%, and has a net benefit of
-**0.0190 (95% CI 0.0148–0.0233)** against −0.046 for flagging everyone (the original model scored 0.0155).
+**0.0190 (95% CI 0.0148–0.0233)** against −0.046 for flagging everyone.
 Its net benefit is positive and above both default strategies at every threshold from 0.05 to 0.40
 ([decision curve](docs/results/decision_curve.png)).
 

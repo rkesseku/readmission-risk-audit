@@ -188,7 +188,7 @@ LACE [@vanwalraven2010] scores length of stay, acuity of admission, Charlson com
 
 : Test-set results. Both baselines were tuned on the validation split. XGBoost beats logistic regression by 0.011 AUROC (paired CI 0.006–0.017) and the network by 0.022 (0.014–0.029). Bold marks the best value in each column. {#tbl-results}
 
-The history features delivered almost all of the improvement over the first version (+0.008 AUROC, paired CI +0.003 to +0.014). Raw XGBoost was already well calibrated (ECE 0.004, slope 1.04), and Venn-Abers did not improve it (paired ECE difference −0.0045, CI −0.0052 to +0.0016) because the calibration split happens to have a slightly higher readmission rate (11.7%) than the test split (11.1%). The neural network, whose raw output was overconfident (slope 0.69), did benefit.
+The history features delivered almost all of the gain over the base feature set (+0.008 AUROC, paired CI +0.003 to +0.014). Raw XGBoost was already well calibrated (ECE 0.004, slope 1.04), and Venn-Abers did not improve it (paired ECE difference −0.0045, CI −0.0052 to +0.0016) because the calibration split happens to have a slightly higher readmission rate (11.7%) than the test split (11.1%). The neural network, whose raw output was overconfident (slope 0.69), did benefit.
 
 ## Does it hold up in a new setting?
 

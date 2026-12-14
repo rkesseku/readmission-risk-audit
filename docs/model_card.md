@@ -16,7 +16,7 @@ Format adapted from Mitchell et al., 2019, "Model Cards for Model Reporting". Al
   from the patient's earlier encounters.
 * **Output:** probability of readmission within 30 days of discharge. The raw output is the recommended score
   (see "Calibration" below); Venn-Abers-calibrated output is also produced.
-* **Version:** 0.2.0 (v0.1.0 had no history or comorbidity features and hand-set hyperparameters).
+* **Version:** 0.2.0.
   Author: Reagan Kesseku. Licence: MIT.
 
 ## Intended use
@@ -41,7 +41,7 @@ these features must be computed from the patient's actual EHR history as of the 
 
 | Metric | Value |
 |---|---|
-| AUROC | 0.688 (0.675–0.702); v0.1.0 0.681, paired Δ +0.008 (+0.003 to +0.014) |
+| AUROC | 0.688 (0.675–0.702) |
 | AUPRC (prevalence 0.111) | 0.242 |
 | Brier score | 0.0926 |
 | ECE, raw / Venn-Abers | 0.0044 / 0.0089 |
@@ -49,7 +49,7 @@ these features must be computed from the patient's actual EHR history as of the 
 | At threshold 0.15 (Venn-Abers): flag rate, TPR, PPV | 22.9%, 45.6%, 22.1% |
 | Net benefit at 0.15 vs. flag everyone | 0.0190 (0.0148–0.0233) vs. −0.046 |
 
-Of the v0.2.0 improvement, history features account for nearly all the test gain (+0.008). Comorbidity coding and
+Against the base feature set, history features account for nearly all the test gain (+0.008). Comorbidity coding and
 tuning improved validation and calibration AUROC slightly but not test AUROC.
 
 ## Use as a follow-up program
