@@ -64,7 +64,7 @@ What the numbers say:
 * **The intervention matters more than the model.** A $4.69 phone call with almost no measured effect makes
   calling everyone best, and the model adds nothing beyond saving calls. Across every tested range, the top 20%
   program stays cost-saving, from $22,900 per 1,000 discharges (RR 0.91) to $149,500 (RR 0.73).
-  The model beats the better default strategy by the most, up to $115,500 (at relative risk 0.70 and $500 per contact) per 1,000 discharges, when a contact
+  The model beats the better default strategy by the most, up to $115,500 (at relative risk 0.70 and $522 per contact) per 1,000 discharges, when a contact
   costs about what an average patient's expected saving is worth ([value surface](docs/brief/figures/value_surface.png),
   [tornado](docs/brief/figures/tornado.png)).
 
@@ -204,7 +204,7 @@ XGBoost (calibration AUROC 0.686 vs. 0.669 for logistic regression and 0.657 for
 |---|---|---|---|---|---|
 | XGBoost (selected) | 0.688 (0.675–0.702) | 0.242 | 0.0926 | 0.0044 | 0.0089 |
 | Logistic regression (`C` = 1.0) | 0.677 (0.663–0.692) | 0.226 | 0.0936 | 0.0070 | 0.0078 |
-| MLP (128, 64), `alpha` = 0.1 | 0.667 (0.653–0.682) | 0.214 | 0.0949 | 0.0201 | 0.0086 |
+| MLP (128, 64), `alpha` = 0.1 | 0.666 (0.653–0.682) | 0.214 | 0.0949 | 0.0201 | 0.0086 |
 
 * With both baselines tuned on the same validation split as XGBoost, XGBoost beats logistic regression
   by **+0.011 AUROC** (paired CI +0.006 to +0.017) and the MLP by **+0.022** (+0.014 to +0.029). Logistic
